@@ -1082,7 +1082,11 @@ export async function nowPlaying({ track } = {}) {
 export async function scrobble({ track, played } = {}) {
   const songId = reportable(track);
   if (!songId) return;
-  const seconds = Math.max(1, Math.round((Number(played) || 0) / 1000));
+  const playedMs = Number(played) || 0;
+  const durationMs = Number(track?.duration) || 0;
+  // 应用在「刚听过半」时回调，played 只是已听时长；按整首上报，
+  // 服务端累加的听歌时长才不会被砍掉一半。
+  const seconds = Math.max(1, Math.round((durationMs > playedMs ? durationMs : playedMs) / 1000));
   await report([{
     action: "play",
     json: {

@@ -1102,3 +1102,25 @@ test("私人漫游电台不需要 seed，未登录报错", async () => {
   const guest = await runtime("zh-CN");
   await assert.rejects(guest.plugin.station({ id: "roam" }), (e) => e.code === "signIn");
 });
+
+test("播放上报按整首时长记录，避免服务端听歌时长被砍半", async () => {
+  const r = await runtime("zh-CN");
+  r.store.set("cookies", { MUSIC_U: "fixture-session" });
+  await r.plugin.scrobble({ track: { id: "3472148206", source: "netease", duration: 154285 }, played: 77165 });
+  assert.equal(r.requests.length, 1);
+  const { url, payload } = r.requests[0];
+  assert.equal(url, "https://clientlog.music.163.com/eapi/feedback/weblog");
+  const [log] = JSON.parse(payload.logs);
+  assert.equal(log.action, "play");
+  assert.equal(log.json.id, 3472148206);
+  assert.equal(log.json.time, 154);
+});
+
+test("拿不到歌曲时长时退回已听时长上报", async () => {
+  const r = await runtime("zh-CN");
+  r.store.set("cookies", { MUSIC_U: "fixture-session" });
+  await r.plugin.scrobble({ track: { id: "3467766824", source: "netease" }, played: 77165 });
+  assert.equal(r.requests.length, 1);
+  const [log] = JSON.parse(r.requests[0].payload.logs);
+  assert.equal(log.json.time, 77);
+});
