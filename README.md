@@ -29,6 +29,15 @@ Choose a quality in Settings → Plugins → NetEase Cloud Music → Settings. S
 
 Enable **Hide lyric translations** in Settings → Plugins → NetEase Cloud Music → Settings to show only the original lyrics. This is off by default, keeping translations visible. It applies to separately provided translations in both online and embedded cloud lyrics, preserving any Chinese text in the original lyrics. Changes apply the next time lyrics are fetched; for the current track, switch to another track and back.
 
+## Play reporting
+
+Listens made in a third-party player never reach NetEase’s listening history, play counts, or year-end summary. The plugin reports them from inside YesPlayMusic:
+
+- A listening-history entry is written when a track starts; play counts increase once half the track (or four minutes of a longer track) has actually played.
+- Counting follows the player’s rules: tracks under 30 seconds do not count, skipped sections do not count, and each play is reported at most once.
+- Only this plugin’s tracks are reported. Local files and tracks from other sources are ignored, and nothing is reported while signed out.
+- Reporting uses NetEase’s client log endpoint with the existing session, without storing or uploading anything extra. The endpoint may change at any time; if it stops working, playback is unaffected and only the statistics are lost.
+
 ## Features
 
 - Home: recommended playlists, daily recommendations after sign-in, charts, new albums, and playlist categories
@@ -40,6 +49,7 @@ Enable **Hide lyric translations** in Settings → Plugins → NetEase Cloud Mus
 - Synced LRC lyrics and translations when available, plus embedded lyrics from cloud music files when online lyrics are missing, and a track menu shortcut to the NetEase website
 - Automatic QR refresh, retries for temporary connection failures, and protection against outdated sign-in responses
 - Interface translations matching YesPlayMusic: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, German, Spanish, and Russian
+- Listening history and play counts: listens from the third-party player are synced back to NetEase, including the year-end summary
 
 The plugin follows the application’s interface language. Track names, artist names, playlist content, lyrics, and messages returned by NetEase are displayed as provided by the service.
 

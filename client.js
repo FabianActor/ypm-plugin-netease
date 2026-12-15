@@ -98,6 +98,53 @@ export async function api(path, data = {}, options = {}) {
   return options.withCookies ? { result, cookies } : result;
 }
 
+// 播放上报走 osx 身份的 clientlog eapi：只有这台「Mac 客户端」的请求会被计进播放记录和听歌排行。
+// 上报失败不抛错，播放不该因为上报挂掉。
+const CLIENT_LOG_ORIGIN = "https://clientlog.music.163.com";
+const CLIENT_LOG_PATH = "/api/feedback/weblog";
+
+export async function report(logs) {
+  const jar = session();
+  if (!jar.MUSIC_U || !Array.isArray(logs) || !logs.length) return false;
+  let deviceId = host.storage.get("deviceId");
+  if (!deviceId) {
+    deviceId = host.crypto.md5(`${Date.now()}:${Math.random()}`);
+    host.storage.set("deviceId", deviceId);
+  }
+  const header = {
+    osver: "15.5",
+    deviceId,
+    os: "osx",
+    appver: "3.1.10.5100",
+    versioncode: "140",
+    mobilename: "",
+    buildver: String(Math.floor(Date.now() / 1000)),
+    resolution: "1920x1080",
+    __csrf: jar.__csrf || "",
+    channel: "netease",
+    requestId: `${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+    ...jar,
+  };
+  const text = JSON.stringify({ logs: JSON.stringify(logs), e_r: false, header });
+  const digest = host.crypto.md5(`nobody${CLIENT_LOG_PATH}use${text}md5forencrypt`);
+  const params = host.crypto.aesEcbEncrypt(KEY, `${CLIENT_LOG_PATH}${SEPARATOR}${text}${SEPARATOR}${digest}`);
+  try {
+    const response = await fetch(CLIENT_LOG_ORIGIN + CLIENT_LOG_PATH.replace(/^\/api\//, "/eapi/"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Cookie": Object.entries(header).map(([k, v]) => `${k}=${v}`).join("; "),
+      },
+      body: new URLSearchParams({ params }).toString(),
+      signal: AbortSignal.timeout(15000),
+    });
+    return response.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
 export async function verify(cookies = session(), checkCurrent = () => {}) {
   const epoch = host.storage.get("sessionEpoch") || 0;
   const { result, cookies: updated } = await api("/api/w/nuser/account/get", {}, {
