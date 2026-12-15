@@ -9,6 +9,7 @@
   "playback": "stream",
   "permissions": {
     "network": [
+      "clientlog.music.163.com",
       "interfacepc.music.163.com",
       "music.163.com"
     ]

@@ -1,4 +1,4 @@
-import { api, fail, id, hasSession, requireAccount, resetSession, verify } from "./client.js";
+import { api, fail, id, hasSession, report, requireAccount, resetSession, verify } from "./client.js";
 import * as model from "./models.js";
 import { t } from "./i18n.js";
 
@@ -1061,4 +1061,33 @@ export function menuAction({ id: action, track }) {
   if (action !== "open-netease") fail("unsupported", "未知菜单操作");
   host.openURL(`https://music.163.com/song?id=${id(track.id)}`);
   return {};
+}
+
+// 播放上报：网易云只统计官方客户端的播放，这里把第三方客户端的收听补报上去，
+// 让「最近播放」「听歌排行」和年底的年度总结也能覆盖这些歌。
+// 只报本音源自己的歌；本地歌、别的音源的歌不归这里管。
+const reportable = (track) => {
+  const songId = String(track?.id ?? "");
+  if (!/^\d+$/.test(songId)) return "";
+  if (track.source && track.source !== "netease") return "";
+  return songId;
+};
+
+export async function nowPlaying({ track } = {}) {
+  const songId = reportable(track);
+  if (!songId) return;
+  await report([{ action: "startplay", json: { id: Number(songId), type: "song", mainsite: "1", mainsiteWeb: "1", content: "id=" } }]);
+}
+
+export async function scrobble({ track, played } = {}) {
+  const songId = reportable(track);
+  if (!songId) return;
+  const seconds = Math.max(1, Math.round((Number(played) || 0) / 1000));
+  await report([{
+    action: "play",
+    json: {
+      download: 0, end: "playend", id: Number(songId), sourceId: "", time: seconds,
+      type: "song", wifi: 0, source: "list", mainsite: "1", mainsiteWeb: "1", content: "id=",
+    },
+  }]);
 }
