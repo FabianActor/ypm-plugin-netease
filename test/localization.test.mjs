@@ -1155,3 +1155,16 @@ test("播放上报：未登录或非本音源不上报", async () => {
   await r.plugin.playEnded({ track: { id: "abc", duration: 200000, source: "netease" }, played: 120000 });
   assert.equal(r.requests.length, 0);
 });
+
+test("播放上报：曲长短于 30 秒不计，正好 30 秒按半首计", async () => {
+  const { r, track } = await signedIn();
+  const twentyNine = track("13", 29000);
+  await r.plugin.playEnded({ track: twentyNine, played: 29000 });
+  assert.equal(r.requests.length, 0);
+  const thirty = track("14", 30000);
+  await r.plugin.playEnded({ track: thirty, played: 14000 });
+  assert.equal(r.requests.length, 0);
+  await r.plugin.playEnded({ track: thirty, played: 15000 });
+  assert.equal(r.requests.length, 1);
+  assert.equal(playLog(r).json.time, 15);
+});

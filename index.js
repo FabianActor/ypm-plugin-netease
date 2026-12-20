@@ -1084,11 +1084,12 @@ export async function nowPlaying({ track } = {}) {
 const LONG_TRACK_MS = 4 * 60 * 1000;
 const MIN_LISTEN_MS = 30 * 1000;
 
-// 计不计这一次沿用宿主原来的判定：长曲听满 4 分钟，其余听满半首；
-// 宿主没给时长时退回 30 秒下限。这样排行榜口径不变，只有时长变准。
+// 计不计这一次沿用宿主原来的判定：曲长短于 30 秒的歌不计，其余听满半首（长曲最多
+// 按 4 分钟）；宿主没给时长时退回 30 秒下限。这样排行榜口径不变，只有时长变准。
 const worthReporting = (durationMs, playedMs) => {
-  const need = durationMs > 0 ? Math.min(durationMs / 2, LONG_TRACK_MS) : MIN_LISTEN_MS;
-  return playedMs >= need;
+  if (!(durationMs > 0)) return playedMs >= MIN_LISTEN_MS;
+  if (durationMs < MIN_LISTEN_MS) return false;
+  return playedMs >= Math.min(durationMs / 2, LONG_TRACK_MS);
 };
 
 export async function playEnded({ track, played } = {}) {
